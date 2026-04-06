@@ -1,0 +1,9 @@
+.DS_Store
+__pycache__/
+*_files/
+site_libs/
+~$*.docx
+*.Rhistory
+*.RData
+*.Rproj.user/
+data/processed/outputs/inla_bayes_model.rds

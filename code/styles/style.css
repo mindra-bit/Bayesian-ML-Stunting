@@ -1,0 +1,267 @@
+@import url("https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Source+Sans+Pro:wght@400;600;700&display=swap");
+
+body {
+  font-family: "Source Sans Pro", "Segoe UI", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.7;
+  color: #1f2937;
+  background: #f7f8fb;
+  margin: 0;
+  padding: 0 18px 48px 18px;
+}
+
+h1, h2, h3, h4 {
+  font-family: "Merriweather", Georgia, serif;
+  color: #0f172a;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+h1.title {
+  font-size: 2.2rem;
+  margin-top: 20px;
+  margin-bottom: 8px;
+}
+
+h1 {
+  border-bottom: 3px solid #dbe4f0;
+  padding-bottom: 8px;
+  margin-top: 34px;
+}
+
+h2 {
+  margin-top: 28px;
+  color: #16324f;
+}
+
+a {
+  color: #0f5fa8;
+}
+
+code, pre {
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+}
+
+pre {
+  background: #0f172a;
+  color: #e5eef9;
+  border-radius: 12px;
+  border: 1px solid #1e293b;
+  padding: 14px 16px;
+  overflow-x: auto;
+}
+
+pre code {
+  color: inherit;
+  background: transparent;
+}
+
+code {
+  background: #edf2f7;
+  color: #1e293b;
+  border-radius: 6px;
+  padding: 0.15rem 0.35rem;
+}
+
+.main-container {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 18px;
+  box-shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
+  padding: 24px 34px 38px 34px;
+  margin-top: 24px;
+}
+
+.tocify {
+  border-radius: 14px;
+  border: 1px solid #dbe4f0;
+  background: #fbfcfe;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+}
+
+.tocify .list-group-item {
+  border-radius: 10px;
+  margin: 3px 6px;
+  border: none;
+  color: #1e3a5f;
+}
+
+.tocify .list-group-item.active,
+.tocify .list-group-item:hover {
+  background: #e9f1fb;
+  color: #0f5fa8;
+  font-weight: 700;
+}
+
+.table {
+  font-size: 0.92rem;
+}
+
+table {
+  width: 100%;
+  margin-bottom: 14px;
+  border-collapse: collapse;
+}
+
+table.forecast-table {
+  display: block;
+  overflow-x: auto;
+  white-space: nowrap;
+  font-size: 0.84rem;
+}
+
+table.forecast-table thead th,
+table.forecast-table tbody td {
+  padding: 7px 8px;
+}
+
+table.forecast-table tbody td:nth-child(4) {
+  white-space: normal;
+  min-width: 150px;
+}
+
+table caption {
+  caption-side: top;
+  text-align: left;
+  font-weight: 700;
+  color: #16324f;
+  margin-bottom: 8px;
+}
+
+table thead th {
+  background: #e9f1fb;
+  color: #102a43;
+  font-weight: 700;
+  border-bottom: 2px solid #c9d7ea;
+  padding: 9px 10px;
+}
+
+table tbody td {
+  border-bottom: 1px solid #e8edf4;
+  padding: 8px 10px;
+}
+
+blockquote {
+  background: #f8fbff;
+  border-left: 4px solid #3b82f6;
+  padding: 12px 16px;
+  border-radius: 0 10px 10px 0;
+}
+
+img {
+  border-radius: 12px;
+  display: block;
+  margin: 0 auto 0 auto;
+  background: #ffffff;
+}
+
+.caption {
+  font-size: 1.08rem;
+  color: #4b5563;
+}
+
+div.figure,
+.figure {
+  margin-top: 0.04rem;
+  margin-bottom: 0.18rem;
+}
+
+p.caption {
+  margin-top: 0.04rem;
+  margin-bottom: 0.14rem;
+  font-size: 1.10rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+div.figure img,
+.figure img {
+  margin-bottom: 0 !important;
+}
+
+.MathJax_Display,
+mjx-container[display="true"] {
+  margin: 1.25rem 0 !important;
+  padding: 0.9rem 1rem;
+  background: #f8fbff;
+  border-left: 4px solid #3b82f6;
+  border-radius: 0 12px 12px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+mjx-container {
+  font-size: 108% !important;
+}
+
+.toc-content {
+  padding-left: 32px;
+  padding-right: 8px;
+}
+
+.paper-meta {
+  margin: 0 0 28px 0;
+  padding: 18px 22px;
+  background: #f8fbff;
+  border: 1px solid #d9e7f7;
+  border-radius: 14px;
+}
+
+.paper-meta p {
+  margin: 0 0 8px 0;
+  font-size: 0.98rem;
+  line-height: 1.55;
+}
+
+.paper-meta p:last-child {
+  margin-bottom: 0;
+}
+
+.code-folding-btn {
+  min-width: 30px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 999px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  color: #16324f;
+  background: #eef4fb;
+  border: 1px solid #c8d7e8;
+}
+
+.code-folding-btn:hover,
+.code-folding-btn:focus {
+  color: #10253b;
+  background: #e1ecf8;
+  border-color: #afc4db;
+}
+
+@media (min-width: 1200px) {
+  .main-container {
+    max-width: 1180px;
+    margin-left: 320px;
+    margin-right: 24px;
+  }
+
+  .tocify {
+    width: 275px;
+    max-width: 275px;
+    left: 24px !important;
+  }
+}
+
+@media (max-width: 980px) {
+  body {
+    padding: 0 8px 24px 8px;
+  }
+
+  .main-container {
+    padding: 18px 16px 24px 16px;
+  }
+
+  .toc-content {
+    padding-left: 0;
+  }
+}

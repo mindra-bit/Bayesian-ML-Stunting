@@ -1,0 +1,8 @@
+metric,value
+Selected dependency structure,Queen contiguity
+Structure parameter,shared border or vertex
+DIC,-193722.318767116
+WAIC,169700.538634001
+Mean CPO,0.00180325822275727
+Initial screened terms,25
+Final selected terms,19

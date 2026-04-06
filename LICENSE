@@ -1,0 +1,68 @@
+Paper Stunting Repository License Notice
+======================================
+
+This repository contains multiple content types. The licensing terms differ by content class.
+
+1. Source code
+--------------
+
+Unless otherwise noted in a specific file, the source code in this repository is licensed under the MIT License:
+
+Copyright (c) 2026 I Gede Nyoman Mindra Jaya, Bertho Tantular,
+Sinta Septi Pangastuti, Cece Mulyadi, and Kiki Amelia
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+2. Manuscript text, documentation, figures, and tables
+------------------------------------------------------
+
+Unless otherwise noted in a specific file, manuscript text, documentation,
+repository prose, original figures, and original tables authored for this
+repository are made available under the Creative Commons Attribution 4.0
+International License (CC BY 4.0).
+
+You are free to share and adapt that material for any purpose, including
+commercial use, provided that appropriate credit is given, a link to the
+license is provided, and any changes made are indicated.
+
+License URL:
+https://creativecommons.org/licenses/by/4.0/
+
+3. Data and third-party materials
+---------------------------------
+
+Bundled data files, geometry files, and any third-party materials may include
+content sourced from external institutions and may therefore remain subject to
+their original upstream terms, attribution requirements, or reuse restrictions.
+Nothing in this repository license notice overrides those upstream terms.
+
+Users are responsible for checking the provenance and downstream reuse terms of:
+
+- `data/raw/*`
+- `data/geometry/*`
+- any embedded third-party assets redistributed for reproducibility
+
+4. Practical interpretation
+---------------------------
+
+- Use the MIT terms for repository code under `code/` and `app/`.
+- Use CC BY 4.0 for original manuscript and documentation content unless a file
+  states otherwise.
+- Check upstream terms for raw data, geometry, and third-party assets before
+  redistribution outside this repository.

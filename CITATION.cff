@@ -1,0 +1,53 @@
+cff-version: 1.2.0
+message: "If you use this repository, cite it using the metadata below."
+title: "Paper Stunting: Reproducibility Package for District-Level Stunting Modeling in Indonesia"
+type: software
+version: 1.0.0
+date-released: 2026-04-05
+license: "MIT"
+authors:
+  - family-names: "Jaya"
+    given-names: "I Gede Nyoman Mindra"
+    email: "mindra@unpad.ac.id"
+    affiliation: "Department of Statistics, Universitas Padjadjaran, Indonesia"
+  - family-names: "Tantular"
+    given-names: "Bertho"
+    affiliation: "Department of Statistics, Universitas Padjadjaran, Indonesia"
+  - family-names: "Pangastuti"
+    given-names: "Sinta Septi"
+    affiliation: "Department of Statistics, Universitas Padjadjaran, Indonesia"
+  - family-names: "Mulyadi"
+    given-names: "Cece"
+    affiliation: "Department of Sociology, Universitas Padjadjaran, Indonesia"
+  - family-names: "Amelia"
+    given-names: "Kiki"
+    affiliation: "Department of Statistics, Universitas Padjadjaran, Indonesia"
+abstract: >-
+  Reproducibility package for the manuscript "Mapping and Forecasting Stunting
+  Dynamics in Indonesia toward the SDGs: A Hybrid Bayesian-XGBoost
+  Spatiotemporal Analysis at the District Level". The repository includes raw
+  and processed data, manuscript source code, rendering scripts, submission
+  asset exports, and a Shiny dashboard for interactive exploration.
+keywords:
+  - stunting
+  - Indonesia
+  - spatiotemporal modeling
+  - Bayesian INLA
+  - SPDE
+  - XGBoost
+  - Shiny
+preferred-citation:
+  type: manuscript
+  title: "Mapping and Forecasting Stunting Dynamics in Indonesia toward the SDGs: A Hybrid Bayesian-XGBoost Spatiotemporal Analysis at the District Level"
+  authors:
+    - family-names: "Jaya"
+      given-names: "I Gede Nyoman Mindra"
+    - family-names: "Tantular"
+      given-names: "Bertho"
+    - family-names: "Pangastuti"
+      given-names: "Sinta Septi"
+    - family-names: "Mulyadi"
+      given-names: "Cece"
+    - family-names: "Amelia"
+      given-names: "Kiki"
+  year: 2026

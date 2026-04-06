@@ -1,0 +1,155 @@
+---
+title: "Policy Brief: Prioritas Penanganan Stunting di Tanah Papua"
+author: "Prepared from the national Bayesian-SPDE and hybrid stunting model"
+date: "`r format(Sys.Date(), '%d %B %Y')`"
+output:
+  word_document:
+    toc: false
+    reference_docx: "../templates/Paper Sustainability.docx"
+  html_document:
+    toc: false
+    css: "../styles/style.css"
+params:
+  papua_dir: "data/processed/papua_focus_outputs"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE, fig.align = "center", out.width = "100%", dpi = 300)
+
+suppressPackageStartupMessages({
+  library(dplyr)
+  library(knitr)
+})
+
+fmt_num <- function(x, digits = 2) formatC(x, digits = digits, format = "f", big.mark = ",")
+fmt_pct <- function(x, digits = 2) paste0(fmt_num(x, digits), "%")
+
+papua_dir <- params$papua_dir
+papua_tbl_dir <- file.path(papua_dir, "tables")
+papua_fig_dir <- file.path(papua_dir, "figures")
+req <- c(
+  file.path(papua_tbl_dir, "Table_01_Papua_Weighted_Prevalence.csv"),
+  file.path(papua_tbl_dir, "Table_04_Papua_Structural_Drivers.csv"),
+  file.path(papua_tbl_dir, "Table_05_Papua_Forecast_Summary.csv"),
+  file.path(papua_tbl_dir, "Table_06_Papua_Priority_Districts.csv"),
+  file.path(papua_fig_dir, "Figure_03_Papua_Cluster_Map.png"),
+  file.path(papua_fig_dir, "Figure_04_Papua_Bayesian_Forecast.png")
+)
+missing_req <- req[!file.exists(req)]
+if (length(missing_req) > 0) {
+  stop("Papua focus outputs missing: ", paste(missing_req, collapse = "; "))
+}
+
+resp <- read.csv(file.path(papua_tbl_dir, "Table_01_Papua_Weighted_Prevalence.csv"), check.names = FALSE)
+drv <- read.csv(file.path(papua_tbl_dir, "Table_04_Papua_Structural_Drivers.csv"), check.names = FALSE)
+fc <- read.csv(file.path(papua_tbl_dir, "Table_05_Papua_Forecast_Summary.csv"), check.names = FALSE)
+prio <- read.csv(file.path(papua_tbl_dir, "Table_06_Papua_Priority_Districts.csv"), check.names = FALSE)
+nat <- read.csv("data/processed/outputs/annual_weighted_prevalence.csv", check.names = FALSE)
+
+papua_2024 <- resp %>% filter(Year == 2024)
+papua_obs_2024 <- weighted.mean(papua_2024$`Observed prevalence (%)`, papua_2024$Districts)
+nat_2024 <- nat$prevalence_weighted_pct[nat$year == 2024]
+fc_2027 <- fc %>% filter(Year == 2027) %>% summarise(
+  bayes = weighted.mean(`Bayesian forecast (%)`, Districts),
+  hybrid = weighted.mean(`Hybrid forecast (%)`, Districts),
+  ar = weighted.mean(`AR-only forecast (%)`, Districts)
+)
+lead_driver <- drv$Predictor[[1]]
+lead_pathway <- drv$`Dominant pathway`[[1]]
+priority_top10 <- head(prio, 10)
+```
+
+## Pesan Utama
+
+Tanah Papua memerlukan strategi percepatan yang lebih terarah dibanding wilayah lain karena beban stuntingnya masih terkonsentrasi secara spasial dan tidak turun otomatis mengikuti rata-rata nasional. Pada 2024, prevalensi tertimbang Papua berada di sekitar **`r fmt_pct(papua_obs_2024)`**, lebih tinggi dari rerata nasional **`r fmt_pct(nat_2024)`**. Forecast baseline Bayesian hingga 2027 juga tetap tinggi, sekitar **`r fmt_pct(fc_2027$bayes)`**.
+
+Model nasional menunjukkan bahwa pendorong struktural utama di Papua adalah **`r lead_driver`**, terutama melalui **`r lead_pathway`**. Secara kebijakan, ini berarti pendekatan distrik tunggal tidak cukup; intervensi perlu diorganisasikan pada gugus distrik yang saling terhubung.
+
+## Mengapa Papua Perlu Perlakuan Khusus
+
+Ada tiga alasan kebijakan utama.
+
+1. Risiko tinggi di Papua bersifat **persisten**, bukan lonjakan sesaat.
+2. Risiko tersebut berkaitan dengan **kemiskinan, pendidikan ibu, layanan 1000 HPK, dan WASH** yang tertinggal dari rerata nasional.
+3. Risiko Papua bersifat **spasial**, sehingga satu distrik berisiko tinggi sering berada di tengah tetangga yang juga berisiko tinggi.
+
+## Di Mana Prioritas Geografisnya
+
+Distrik prioritas tertinggi saat ini terkonsentrasi di pegunungan tengah dan koridor selatan. Daftar prioritas operasional awal mencakup:
+
+- Papua Tengah: Paniai, Intan Jaya, Puncak, Puncak Jaya
+- Papua Pegunungan: Mamberamo Tengah, Yahukimo
+- Papua Selatan: Merauke, Asmat, Boven Digoel
+- Papua / Papua Barat: Jayapura, Supiori, Fak Fak
+
+```{r fig-cluster, fig.cap="Klaster hotspot-coldspot Tanah Papua berbasis exceedance probability, 2022-2024.", fig.width=6.8, fig.height=8.8}
+knitr::include_graphics(file.path(papua_fig_dir, "Figure_03_Papua_Cluster_Map.png"))
+```
+
+Gambar di atas menunjukkan bahwa distrik prioritas bukan hanya distrik dengan prevalensi tinggi, tetapi distrik dengan kombinasi **risiko relatif tinggi, kepastian posterior tinggi, dukungan spasial, dan persistensi temporal**.
+
+## Apa yang Harus Dikerjakan 12-24 Bulan ke Depan
+
+### 1. Paket Intensif Pegunungan Tengah
+
+Fokuskan intervensi terintegrasi di Papua Tengah dan Papua Pegunungan untuk:
+
+- ibu hamil berisiko dan distribusi IFA yang konsisten,
+- pelacakan balita stunting dan wasting sampai level kampung,
+- pemantauan pertumbuhan aktif dengan rujukan cepat,
+- logistik layanan berbasis gugus distrik sulit jangkau.
+
+### 2. Paket Selatan untuk Asmat-Merauke-Boven Digoel-Mappi
+
+Utamakan kombinasi:
+
+- perbaikan akses air minum aman dan sanitasi layak,
+- pemulihan layanan MP-ASI dan ASI eksklusif,
+- sinkronisasi bantuan sosial dengan daftar keluarga balita berisiko.
+
+### 3. Paket Pesisir dan Urban Papua / Papua Barat
+
+Pada wilayah seperti Jayapura, Supiori, Fak Fak, dan Tambrauw, fokuskan pada:
+
+- kantong risiko tinggi yang tersembunyi di balik rerata provinsi,
+- kualitas targeting layanan, bukan hanya cakupan agregat,
+- verifikasi cepat distrik dengan gap besar antara baseline Bayesian dan hybrid forecast.
+
+## Distrik Prioritas untuk Tindak Lanjut
+
+```{r tbl-priority}
+kable(
+  priority_top10 %>% select(
+    Province,
+    District,
+    `Cluster status (2024)`,
+    `Bayesian 2027 (%)`,
+    `Hybrid 2027 (%)`,
+    `Policy action`
+  ),
+  digits = 2,
+  caption = "10 distrik prioritas awal untuk tindak lanjut kebijakan."
+)
+```
+
+Tabel ini sebaiknya dipakai sebagai **daftar tindak lanjut** untuk koordinasi lintas sektor, bukan sebagai ranking absolut yang final. Distrik dengan selisih besar antara baseline Bayesian dan hybrid forecast perlu melalui audit data dan verifikasi lapangan.
+
+## Skenario 2025-2027
+
+```{r tbl-forecast}
+kable(
+  fc %>% select(Province, Year, `Bayesian forecast (%)`, `Hybrid forecast (%)`, `AR-only forecast (%)`),
+  digits = 2,
+  caption = "Ringkasan forecast jangka pendek Tanah Papua menurut provinsi, 2025-2027."
+)
+```
+
+Forecast di atas harus dibaca sebagai **skenario jangka pendek konservatif**. Untuk pengambilan keputusan, baseline Bayesian lebih layak dipakai sebagai dasar target karena lebih stabil. Hybrid tetap bermanfaat sebagai sinyal sensitivitas untuk mengidentifikasi distrik yang perlu verifikasi lebih lanjut.
+
+## Rekomendasi Keputusan
+
+1. Gunakan **baseline Bayesian-SPDE** sebagai skenario resmi perencanaan Papua 2025-2027.
+2. Bentuk **gugus intervensi lintas distrik** di pegunungan tengah dan koridor selatan.
+3. Jalankan **audit data cepat** pada distrik dengan nilai ekstrem atau gap model yang terlalu besar.
+4. Integrasikan indikator gizi, kemiskinan, dan WASH dalam dashboard pemantauan Papua.
+5. Evaluasi ulang daftar prioritas setiap tahun, bukan hanya berdasarkan prevalensi mentah, tetapi juga berdasarkan hotspot posterior dan forecast.

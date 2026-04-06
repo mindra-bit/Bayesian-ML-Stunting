@@ -1,0 +1,5 @@
+method_key,model,model_family,rmse,mae,folds
+xgboost,Hybrid + XGBoost,Hybrid,0.06373093242022837,0.03385197731987355,1
+random_forest,Hybrid + Random Forest (ranger),Hybrid,0.06472623163885804,0.03379465212628164,1
+elastic_net,Hybrid + Elastic Net (glmnet),Hybrid,0.06614154529564531,0.034162474917324215,1
+bayesian,Bayesian SPDE-INLA,Structural,0.0666268637386113,0.03460328155239415,1

@@ -1,0 +1,4 @@
+weight_key,weight_label,parameter,min_neighbors,median_neighbors,mean_neighbors,max_neighbors
+queen,Queen contiguity,shared border or vertex,0,3,3.2684824902723735,16
+knn5,5-nearest neighbors,k = 5,5,5,5,5
+distance_band,Distance-band neighbors,band = 306.4 km,2,38,37.95719844357976,80

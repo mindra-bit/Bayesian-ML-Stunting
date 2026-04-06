@@ -1,0 +1,782 @@
+---
+title: "Papua Focus: Stunting Prediction, Forecasting, and Policy Brief"
+author: "Derived from the national Bayesian-SPDE + Hybrid XGBoost workflow"
+date: "`r format(Sys.Date(), '%d %B %Y')`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+    fig_caption: true
+    css: "../styles/style.css"
+    self_contained: false
+    lib_dir: site_libs
+params:
+  output_dir: "data/processed/papua_focus_outputs"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = FALSE,
+  warning = FALSE,
+  message = FALSE,
+  fig.align = "center",
+  out.width = "100%",
+  dpi = 400
+)
+
+suppressPackageStartupMessages({
+  library(dplyr)
+  library(tidyr)
+  library(ggplot2)
+  library(sf)
+  library(knitr)
+})
+
+out_dir <- params$output_dir
+fig_dir <- file.path(out_dir, "figures")
+tbl_dir <- file.path(out_dir, "tables")
+dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
+dir.create(fig_dir, showWarnings = FALSE, recursive = TRUE)
+dir.create(tbl_dir, showWarnings = FALSE, recursive = TRUE)
+
+fmt_num <- function(x, digits = 2) {
+  ifelse(is.na(x), "NA", formatC(x, digits = digits, format = "f", big.mark = ","))
+}
+fmt_pct <- function(x, digits = 2) paste0(fmt_num(x, digits), "%")
+wmean <- function(x, w) {
+  ok <- is.finite(x) & is.finite(w)
+  if (!any(ok)) return(NA_real_)
+  stats::weighted.mean(x[ok], w[ok])
+}
+
+prevalence_class_levels <- c(
+  "<2.5%: very low",
+  "2.5 to <10%: low",
+  "10 to <20%: medium",
+  "20 to <30%: high",
+  ">=30%: very high"
+)
+prevalence_class_palette <- c(
+  "<2.5%: very low" = "#1a9850",
+  "2.5 to <10%: low" = "#91cf60",
+  "10 to <20%: medium" = "#fee08b",
+  "20 to <30%: high" = "#fc8d59",
+  ">=30%: very high" = "#d73027"
+)
+classify_prevalence <- function(x) {
+  cut(
+    x,
+    breaks = c(-Inf, 2.5, 10, 20, 30, Inf),
+    labels = prevalence_class_levels,
+    right = FALSE,
+    ordered_result = TRUE
+  )
+}
+
+cluster_levels <- c(
+  "Persistent hotspot",
+  "Emerging hotspot",
+  "Isolated high-risk",
+  "Transition / uncertain",
+  "Isolated low-risk",
+  "Emerging coldspot",
+  "Persistent coldspot"
+)
+cluster_palette <- c(
+  "Persistent hotspot" = "#8b0000",
+  "Emerging hotspot" = "#d73027",
+  "Isolated high-risk" = "#fc8d59",
+  "Transition / uncertain" = "#bdbdbd",
+  "Isolated low-risk" = "#a6dba0",
+  "Emerging coldspot" = "#5aae61",
+  "Persistent coldspot" = "#1b7837"
+)
+
+predictor_labels <- c(
+  prevalence_obs_pct = "Observed stunting prevalence",
+  mother_education = "Maternal education",
+  poverty_rate = "Poverty rate",
+  maternal_ifa_90 = "Maternal IFA coverage (90 tablets)",
+  exclusive_breastfeeding = "Exclusive breastfeeding",
+  mpasi_coverage = "Complementary feeding (MP-ASI)",
+  growth_monitoring = "Growth monitoring",
+  basic_immunization = "Basic immunization",
+  safe_drinking_water = "Safe drinking water",
+  proper_sanitation = "Proper sanitation"
+)
+
+predictor_labels_en <- c(
+  mother_education = "Maternal education",
+  poverty_rate = "Poverty rate",
+  maternal_ifa_90 = "Maternal IFA coverage",
+  exclusive_breastfeeding = "Exclusive breastfeeding",
+  mpasi_coverage = "Complementary feeding coverage",
+  growth_monitoring = "Growth monitoring",
+  basic_immunization = "Basic immunization",
+  safe_drinking_water = "Safe drinking water",
+  proper_sanitation = "Proper sanitation"
+)
+
+component_labels_en <- c(
+  "Current-year effect" = "Current-year effect",
+  "Lag-1 effect" = "Lag-1 effect",
+  "Spatial spillover" = "Spatial spillover"
+)
+
+panel <- read.csv("data/processed/outputs/cleaned_stunting_panel.csv", check.names = FALSE)
+forecast_tbl <- read.csv("data/processed/outputs/forecast_results.csv", check.names = FALSE)
+fixed_effects_tbl <- read.csv("data/processed/outputs/inla_fixed_effects.csv", check.names = FALSE)
+cluster_tbl <- read.csv("data/processed/outputs/spatiotemporal_clusters.csv", check.names = FALSE)
+hybrid_meta <- readRDS("data/processed/outputs/hybrid_model_objects.rds")
+indo <- readRDS("data/geometry/Indonesia.rds")
+
+papua_provinces <- sort(unique(panel$province[grepl("^Papua", panel$province)]))
+papua_panel <- panel %>% filter(province %in% papua_provinces)
+papua_forecast <- forecast_tbl %>% filter(province %in% papua_provinces)
+papua_cluster <- cluster_tbl %>% filter(province %in% papua_provinces)
+
+best_hybrid_method <- hybrid_meta$best_hybrid_method
+best_hybrid_label <- c(
+  xgboost = "Hybrid XGBoost",
+  random_forest = "Hybrid Random Forest",
+  elastic_net = "Hybrid Elastic Net"
+)[best_hybrid_method]
+if (is.na(best_hybrid_label)) best_hybrid_label <- "Hybrid model"
+
+best_fit_col <- c(
+  xgboost = "p_hat_xgboost",
+  random_forest = "p_hat_random_forest",
+  elastic_net = "p_hat_elastic_net"
+)[best_hybrid_method]
+if (is.na(best_fit_col)) best_fit_col <- "p_hat_hybrid"
+
+papua_forecast$best_hybrid_forecast_pct <- if (best_hybrid_method == "xgboost") {
+  papua_forecast$prevalence_hybrid_pct
+} else {
+  100 * papua_forecast[[paste0("p_hat_", best_hybrid_method)]]
+}
+
+id_lookup <- papua_panel %>% distinct(id, province, district_city)
+papua_sf <- indo %>%
+  left_join(id_lookup, by = "id") %>%
+  filter(!is.na(province)) %>%
+  st_as_sf() %>%
+  st_transform(3857)
+
+province_outline <- papua_sf %>%
+  group_by(province) %>%
+  summarise(geometry = sf::st_union(geometry), .groups = "drop")
+
+papua_bbox <- sf::st_bbox(papua_sf)
+xpad <- 0.04 * (papua_bbox$xmax - papua_bbox$xmin)
+ypad <- 0.05 * (papua_bbox$ymax - papua_bbox$ymin)
+papua_xlim <- c(papua_bbox$xmin - xpad, papua_bbox$xmax + xpad)
+papua_ylim <- c(papua_bbox$ymin - ypad, papua_bbox$ymax + ypad)
+
+map_theme <- theme_minimal(base_size = 10.5) +
+  theme(
+    plot.title = element_text(size = 14, face = "bold", margin = margin(0, 0, 3, 0)),
+    plot.subtitle = element_text(size = 9.2, margin = margin(0, 0, 5, 0)),
+    strip.text = element_text(size = 12.8, face = "bold"),
+    strip.text.y.right = element_text(size = 12.8, face = "bold", angle = -90, hjust = 0.5, vjust = 0.5),
+    legend.title = element_text(size = 11.8, face = "bold"),
+    legend.text = element_text(size = 10.4),
+    panel.grid = element_blank(),
+    strip.background = element_blank(),
+    axis.title = element_blank(),
+    axis.text = element_blank(),
+    axis.ticks = element_blank(),
+    panel.background = element_rect(fill = "white", color = NA),
+    plot.background = element_rect(fill = "white", color = NA),
+    legend.background = element_rect(fill = "white", color = NA),
+    legend.key = element_rect(fill = "white", color = NA),
+    plot.margin = margin(6, 6, 4, 6),
+    panel.spacing = grid::unit(0.06, "cm")
+  )
+
+district_border_color <- "#bdbdbd"
+district_border_width <- 0.06
+
+add_standard_map_annotations <- function(p, north_size_cm = 0.88, scale_width_hint = 0.22, scale_text_cex = 0.62) {
+  p +
+    ggspatial::annotation_north_arrow(
+      location = "tr",
+      which_north = "true",
+      style = ggspatial::north_arrow_fancy_orienteering,
+      height = unit(north_size_cm, "cm"),
+      width = unit(north_size_cm, "cm"),
+      pad_x = unit(0.10, "cm"),
+      pad_y = unit(0.10, "cm")
+    ) +
+    ggspatial::annotation_scale(
+      location = "bl",
+      width_hint = scale_width_hint,
+      unit_category = "metric",
+      text_cex = scale_text_cex,
+      pad_x = unit(0.10, "cm"),
+      pad_y = unit(0.10, "cm")
+    )
+}
+
+response_year_tbl <- papua_panel %>%
+  group_by(province, year) %>%
+  summarise(
+    districts = n_distinct(id),
+    observed_prevalence_pct = wmean(prevalence_obs_pct, n),
+    bayesian_fitted_pct = wmean(100 * p_hat_bayes, n),
+    hybrid_fitted_pct = wmean(100 * .data[[best_fit_col]], n),
+    .groups = "drop"
+  ) %>%
+  arrange(match(province, papua_provinces), year)
+
+response_year_display_tbl <- response_year_tbl %>%
+  transmute(
+    Province = province,
+    Year = year,
+    Districts = districts,
+    `Observed prevalence (%)` = observed_prevalence_pct,
+    `Bayesian fitted (%)` = bayesian_fitted_pct,
+    `Hybrid fitted (%)` = hybrid_fitted_pct
+  )
+
+main_vars <- names(predictor_labels)
+descriptive_tbl <- bind_rows(lapply(main_vars, function(v) {
+  x <- papua_panel[[v]]
+  data.frame(
+    variable_code = v,
+    variable_name = predictor_labels[[v]],
+    unit = "%",
+    mean = mean(x, na.rm = TRUE),
+    median = stats::median(x, na.rm = TRUE),
+    sd = stats::sd(x, na.rm = TRUE),
+    min = min(x, na.rm = TRUE),
+    p25 = stats::quantile(x, 0.25, na.rm = TRUE),
+    p75 = stats::quantile(x, 0.75, na.rm = TRUE),
+    max = max(x, na.rm = TRUE),
+    missing_pct = mean(is.na(x)) * 100
+  )
+}))
+
+descriptive_display_tbl <- descriptive_tbl %>%
+  transmute(
+    `Variable code` = variable_code,
+    `Variable name` = variable_name,
+    Unit = unit,
+    Mean = mean,
+    Median = median,
+    SD = sd,
+    Min = min,
+    `P25` = p25,
+    `P75` = p75,
+    Max = max,
+    `Missing (%)` = missing_pct
+  )
+
+papua_gap_tbl <- bind_rows(lapply(main_vars[-1], function(v) {
+  data.frame(
+    variable_code = v,
+    variable_name = predictor_labels[[v]],
+    papua_mean = mean(papua_panel[[v]], na.rm = TRUE),
+    national_mean = mean(panel[[v]], na.rm = TRUE),
+    papua_minus_national = mean(papua_panel[[v]], na.rm = TRUE) - mean(panel[[v]], na.rm = TRUE)
+  )
+})) %>%
+  arrange(desc(abs(papua_minus_national)))
+
+papua_gap_display_tbl <- papua_gap_tbl %>%
+  transmute(
+    `Variable code` = variable_code,
+    `Variable name` = variable_name,
+    `Papua mean (%)` = papua_mean,
+    `National mean (%)` = national_mean,
+    `Papua - national (pp)` = papua_minus_national
+  )
+
+term_meta <- fixed_effects_tbl %>%
+  filter(term != "intercept", term %in% names(papua_panel))
+
+root_from_term <- function(term) {
+  if (grepl("^z_W_", term)) {
+    x <- sub("^z_W_", "", term)
+  } else {
+    x <- sub("^z_", "", term)
+  }
+  sub("_lag1$", "", x)
+}
+component_from_term <- function(term) {
+  if (grepl("^z_W_", term)) {
+    "Spatial spillover"
+  } else if (grepl("_lag1$", term)) {
+    "Lag-1 effect"
+  } else {
+    "Current-year effect"
+  }
+}
+
+driver_long <- bind_rows(lapply(seq_len(nrow(term_meta)), function(i) {
+  term <- term_meta$term[i]
+  data.frame(
+    term = term,
+    predictor = root_from_term(term),
+    component = component_from_term(term),
+    beta_mean = term_meta$mean[i],
+    odds_ratio = term_meta$odds_ratio[i],
+    contribution = term_meta$mean[i] * papua_panel[[term]]
+  )
+}))
+
+term_score_tbl <- driver_long %>%
+  group_by(term, predictor, component, odds_ratio) %>%
+  summarise(
+    contribution_score = mean(abs(contribution), na.rm = TRUE),
+    mean_signed_contribution = mean(contribution, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+predictor_rank_tbl <- driver_long %>%
+  group_by(predictor) %>%
+  summarise(
+    contribution_score = mean(abs(contribution), na.rm = TRUE),
+    mean_signed_contribution = mean(contribution, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  left_join(
+    term_score_tbl %>%
+      group_by(predictor) %>%
+      slice_max(order_by = contribution_score, n = 1, with_ties = FALSE) %>%
+      ungroup() %>%
+      transmute(
+        predictor,
+        dominant_pathway = component,
+        dominant_term = term,
+        dominant_or = odds_ratio
+      ),
+    by = "predictor"
+  ) %>%
+  mutate(
+    predictor_name = predictor_labels_en[predictor],
+    dominant_pathway = component_labels_en[dominant_pathway],
+    contribution_direction = ifelse(mean_signed_contribution >= 0, "Higher risk pressure", "Stronger protective pressure")
+  ) %>%
+  arrange(desc(contribution_score)) %>%
+  mutate(rank = row_number()) %>%
+  select(rank, predictor_name, dominant_pathway, dominant_term, dominant_or, contribution_score, mean_signed_contribution, contribution_direction)
+
+predictor_rank_display_tbl <- predictor_rank_tbl %>%
+  transmute(
+    Rank = rank,
+    Predictor = predictor_name,
+    `Dominant pathway` = dominant_pathway,
+    `Dominant term in model` = dominant_term,
+    `Dominant OR` = dominant_or,
+    `Contribution score` = contribution_score,
+    `Mean signed contribution` = mean_signed_contribution,
+    `Papua interpretation` = contribution_direction
+  )
+
+forecast_summary_tbl <- papua_forecast %>%
+  group_by(province, year) %>%
+  summarise(
+    districts = n_distinct(id),
+    bayesian_forecast_pct = wmean(prevalence_bayes_pct, n),
+    hybrid_forecast_pct = wmean(best_hybrid_forecast_pct, n),
+    ar_only_forecast_pct = wmean(prevalence_ar_only_pct, n),
+    .groups = "drop"
+  ) %>%
+  arrange(match(province, papua_provinces), year)
+
+forecast_summary_display_tbl <- forecast_summary_tbl %>%
+  transmute(
+    Province = province,
+    Year = year,
+    Districts = districts,
+    `Bayesian forecast (%)` = bayesian_forecast_pct,
+    `Hybrid forecast (%)` = hybrid_forecast_pct,
+    `AR-only forecast (%)` = ar_only_forecast_pct
+  )
+
+priority_tbl <- papua_cluster %>%
+  filter(year == max(year)) %>%
+  left_join(
+    papua_forecast %>%
+      filter(year == max(year)) %>%
+      transmute(
+        id,
+        bayesian_2027_pct = prevalence_bayes_pct,
+        hybrid_2027_pct = best_hybrid_forecast_pct,
+        ar_only_2027_pct = prevalence_ar_only_pct,
+        hybrid_bayes_gap_2027 = best_hybrid_forecast_pct - prevalence_bayes_pct
+      ),
+    by = "id"
+  ) %>%
+  mutate(
+    priority_flag = dplyr::case_when(
+      prevalence_obs_pct >= 50 | abs(hybrid_bayes_gap_2027) >= 15 ~ "Data validation and local verification",
+      cluster_label %in% c("Persistent hotspot", "Emerging hotspot") & bayesian_2027_pct >= 15 ~ "Intensive intervention priority",
+      cluster_label %in% c("Persistent hotspot", "Emerging hotspot", "Isolated high-risk") ~ "Close monitoring priority",
+      TRUE ~ "Routine monitoring"
+    ),
+    priority_score = RR_hat * prob_RR_gt1 * (1 + spatial_high_support + temporal_high_support)
+  ) %>%
+  arrange(desc(priority_score), desc(bayesian_2027_pct)) %>%
+  select(province, district_city, cluster_label, RR_hat, prob_RR_gt1, bayesian_2027_pct, hybrid_2027_pct, hybrid_bayes_gap_2027, priority_flag)
+
+priority_display_tbl <- priority_tbl %>%
+  transmute(
+    Province = province,
+    District = district_city,
+    `Cluster status (2024)` = cluster_label,
+    `RR 2024` = RR_hat,
+    `P(RR>1 | data)` = prob_RR_gt1,
+    `Bayesian 2027 (%)` = bayesian_2027_pct,
+    `Hybrid 2027 (%)` = hybrid_2027_pct,
+    `Hybrid - Bayesian (pp)` = hybrid_bayes_gap_2027,
+    `Policy action` = priority_flag
+  )
+
+papua_summary <- papua_panel %>%
+  group_by(year) %>%
+  summarise(
+    observed_prevalence_pct = wmean(prevalence_obs_pct, n),
+    bayesian_fitted_pct = wmean(100 * p_hat_bayes, n),
+    hybrid_fitted_pct = wmean(100 * .data[[best_fit_col]], n),
+    .groups = "drop"
+  )
+
+papua_forecast_summary <- papua_forecast %>%
+  group_by(year) %>%
+  summarise(
+    bayesian_forecast_pct = wmean(prevalence_bayes_pct, n),
+    hybrid_forecast_pct = wmean(best_hybrid_forecast_pct, n),
+    ar_only_forecast_pct = wmean(prevalence_ar_only_pct, n),
+    .groups = "drop"
+  )
+
+papua_bayes_map_tbl <- papua_sf %>%
+  left_join(
+    papua_panel %>%
+      transmute(id, year, prevalence_pct = 100 * p_hat_bayes, prevalence_class = factor(classify_prevalence(100 * p_hat_bayes), levels = prevalence_class_levels)),
+    by = "id"
+  )
+
+papua_hybrid_map_tbl <- papua_sf %>%
+  left_join(
+    papua_panel %>%
+      transmute(id, year, prevalence_pct = 100 * .data[[best_fit_col]], prevalence_class = factor(classify_prevalence(100 * .data[[best_fit_col]]), levels = prevalence_class_levels)),
+    by = "id"
+  )
+
+papua_cluster_map_tbl <- papua_sf %>%
+  left_join(
+    papua_cluster %>%
+      transmute(id, year, cluster_label = factor(cluster_label, levels = cluster_levels)),
+    by = "id"
+  )
+
+papua_bayes_fc_map_tbl <- papua_sf %>%
+  left_join(
+    papua_forecast %>%
+      transmute(id, year, prevalence_pct = prevalence_bayes_pct, prevalence_class = factor(classify_prevalence(prevalence_bayes_pct), levels = prevalence_class_levels)),
+    by = "id"
+  )
+
+papua_hybrid_fc_map_tbl <- papua_sf %>%
+  left_join(
+    papua_forecast %>%
+      transmute(id, year, prevalence_pct = best_hybrid_forecast_pct, prevalence_class = factor(classify_prevalence(best_hybrid_forecast_pct), levels = prevalence_class_levels)),
+    by = "id"
+  )
+
+bayes_map_plot <- ggplot(papua_bayes_map_tbl) +
+  geom_sf(aes(fill = prevalence_class), color = district_border_color, linewidth = district_border_width) +
+  geom_sf(data = province_outline, fill = NA, color = district_border_color, linewidth = 0.10) +
+  scale_fill_manual(values = prevalence_class_palette, drop = FALSE, na.translate = FALSE) +
+  facet_grid(year ~ .) +
+  coord_sf(xlim = papua_xlim, ylim = papua_ylim, expand = FALSE, datum = NA) +
+  labs(
+    title = "Bayesian district fitted prevalence in Papua, 2022-2024",
+    subtitle = "Harmonized prevalence classes are used to compare year-to-year patterns.",
+    fill = "Prevalence class"
+  ) +
+  map_theme
+
+bayes_map_plot <- add_standard_map_annotations(bayes_map_plot)
+
+ggsave(file.path(fig_dir, "Figure_01_Papua_Bayesian_Fitted.png"), bayes_map_plot, width = 8.2, height = 10.0, dpi = 300, bg = "white")
+
+hybrid_map_plot <- ggplot(papua_hybrid_map_tbl) +
+  geom_sf(aes(fill = prevalence_class), color = district_border_color, linewidth = district_border_width) +
+  geom_sf(data = province_outline, fill = NA, color = district_border_color, linewidth = 0.10) +
+  scale_fill_manual(values = prevalence_class_palette, drop = FALSE, na.translate = FALSE) +
+  facet_grid(year ~ .) +
+  coord_sf(xlim = papua_xlim, ylim = papua_ylim, expand = FALSE, datum = NA) +
+  labs(
+    title = paste0(best_hybrid_label, " district fitted prevalence in Papua, 2022-2024"),
+    subtitle = "This map reads the machine-learning residual layer on top of the Bayesian-SPDE baseline.",
+    fill = "Prevalence class"
+  ) +
+  map_theme
+
+hybrid_map_plot <- add_standard_map_annotations(hybrid_map_plot)
+
+ggsave(file.path(fig_dir, "Figure_02_Papua_Hybrid_Fitted.png"), hybrid_map_plot, width = 8.2, height = 10.0, dpi = 300, bg = "white")
+
+cluster_map_plot <- ggplot(papua_cluster_map_tbl) +
+  geom_sf(aes(fill = cluster_label), color = district_border_color, linewidth = district_border_width) +
+  geom_sf(data = province_outline, fill = NA, color = district_border_color, linewidth = 0.10) +
+  scale_fill_manual(values = cluster_palette, drop = FALSE, na.translate = FALSE) +
+  facet_grid(year ~ .) +
+  coord_sf(xlim = papua_xlim, ylim = papua_ylim, expand = FALSE, datum = NA) +
+  labs(
+    title = "Posterior exceedance hotspot-coldspot clusters in Papua, 2022-2024",
+    subtitle = "The typology follows Bayesian relative risk, spatial support, and temporal persistence.",
+    fill = "Cluster status"
+  ) +
+  map_theme
+
+cluster_map_plot <- add_standard_map_annotations(cluster_map_plot)
+
+ggsave(file.path(fig_dir, "Figure_03_Papua_Cluster_Map.png"), cluster_map_plot, width = 8.2, height = 10.0, dpi = 300, bg = "white")
+
+bayes_fc_map_plot <- ggplot(papua_bayes_fc_map_tbl) +
+  geom_sf(aes(fill = prevalence_class), color = district_border_color, linewidth = district_border_width) +
+  geom_sf(data = province_outline, fill = NA, color = district_border_color, linewidth = 0.10) +
+  scale_fill_manual(values = prevalence_class_palette, drop = FALSE, na.translate = FALSE) +
+  facet_grid(year ~ .) +
+  coord_sf(xlim = papua_xlim, ylim = papua_ylim, expand = FALSE, datum = NA) +
+  labs(
+    title = "Bayesian district forecast prevalence in Papua, 2025-2027",
+    subtitle = "This is the most stable baseline scenario for a three-year short panel.",
+    fill = "Prevalence class"
+  ) +
+  map_theme
+
+bayes_fc_map_plot <- add_standard_map_annotations(bayes_fc_map_plot)
+
+ggsave(file.path(fig_dir, "Figure_04_Papua_Bayesian_Forecast.png"), bayes_fc_map_plot, width = 8.2, height = 10.0, dpi = 300, bg = "white")
+
+hybrid_fc_map_plot <- ggplot(papua_hybrid_fc_map_tbl) +
+  geom_sf(aes(fill = prevalence_class), color = district_border_color, linewidth = district_border_width) +
+  geom_sf(data = province_outline, fill = NA, color = district_border_color, linewidth = 0.10) +
+  scale_fill_manual(values = prevalence_class_palette, drop = FALSE, na.translate = FALSE) +
+  facet_grid(year ~ .) +
+  coord_sf(xlim = papua_xlim, ylim = papua_ylim, expand = FALSE, datum = NA) +
+  labs(
+    title = paste0(best_hybrid_label, " district forecast prevalence in Papua, 2025-2027"),
+    subtitle = "Read this as a sensitivity scenario; large divergence from the Bayesian baseline requires field validation.",
+    fill = "Prevalence class"
+  ) +
+  map_theme
+
+hybrid_fc_map_plot <- add_standard_map_annotations(hybrid_fc_map_plot)
+
+ggsave(file.path(fig_dir, "Figure_05_Papua_Hybrid_Forecast.png"), hybrid_fc_map_plot, width = 8.2, height = 10.0, dpi = 300, bg = "white")
+
+write.csv(response_year_display_tbl, file.path(tbl_dir, "Table_01_Papua_Weighted_Prevalence.csv"), row.names = FALSE)
+write.csv(descriptive_display_tbl, file.path(tbl_dir, "Table_02_Papua_Descriptive_Statistics.csv"), row.names = FALSE)
+write.csv(papua_gap_display_tbl, file.path(tbl_dir, "Table_03_Papua_vs_National_Gap.csv"), row.names = FALSE)
+write.csv(predictor_rank_display_tbl, file.path(tbl_dir, "Table_04_Papua_Structural_Drivers.csv"), row.names = FALSE)
+write.csv(forecast_summary_display_tbl, file.path(tbl_dir, "Table_05_Papua_Forecast_Summary.csv"), row.names = FALSE)
+write.csv(priority_display_tbl, file.path(tbl_dir, "Table_06_Papua_Priority_Districts.csv"), row.names = FALSE)
+```
+
+# Ringkasan Eksekutif
+
+Dokumen ini mengekstrak subset **42 kabupaten/kota** pada **6 provinsi di Tanah Papua** dari model nasional Bayesian-SPDE dan hybrid machine learning yang sudah difinalkan. Fokusnya bukan mem-fit ulang model baru hanya untuk Papua, tetapi membaca kembali keluaran model nasional pada wilayah yang paling membutuhkan intervensi terarah.
+
+Empat temuan inti dari subset Papua adalah sebagai berikut.
+
+1. Secara distrik, ekor risiko tertinggi tetap terkonsentrasi di Papua. Pada tahun 2024, distrik Papua dengan relative risk tertinggi mencakup **Kab. Paniai**, **Kab. Intan Jaya**, **Kab. Mamberamo Tengah**, **Kab. Fak Fak**, dan **Kab. Supiori**.
+2. Pendorong struktural paling dominan di Papua adalah **kemiskinan** dan **spillover kemiskinan dari distrik tetangga**, diikuti oleh **rendahnya pendidikan ibu**. Dalam konteks Papua, faktor-faktor protektif nasional seperti pendidikan ibu, IFA, ASI eksklusif, pemantauan pertumbuhan, dan WASH cenderung berada di bawah rerata nasional, sehingga tekanan risikonya menjadi lebih besar.
+3. Forecast baseline Bayesian untuk Papua tetap tinggi dan relatif datar: dari **`r fmt_pct(papua_forecast_summary$bayesian_forecast_pct[papua_forecast_summary$year == 2025])`** pada 2025 menjadi **`r fmt_pct(papua_forecast_summary$bayesian_forecast_pct[papua_forecast_summary$year == 2027])`** pada 2027. Ini berarti tanpa intervensi tambahan, banyak distrik Papua tidak akan turun cepat menuju lintasan SDGs.
+4. Forecast hybrid memberi sinyal sensitivitas yang lebih tinggi, tetapi pada short panel tiga tahun ia juga lebih rentan terhadap lonjakan residual di beberapa distrik. Karena itu, untuk perencanaan operasional Papua, baseline **Bayesian-SPDE** lebih layak dipakai sebagai skenario utama, sedangkan hybrid dibaca sebagai **upper-bound sensitivity scenario**.
+
+# Ruang Lingkup Data dan Cara Baca
+
+Subset Papua dalam dokumen ini mencakup provinsi berikut: `r paste(papua_provinces, collapse = ", ")`. Semua peta dan tabel memakai hasil model nasional yang sama seperti manuskrip utama, tetapi dibatasi hanya pada kabupaten/kota di Tanah Papua.
+
+Cara membaca keluaran model adalah sebagai berikut.
+
+- **Prediksi Bayesian-SPDE** dipakai untuk membaca struktur spasial, temporal, dan faktor penjelas yang lebih stabil.
+- **Prediksi hybrid** membaca apakah residual nonlinier yang tersisa setelah model Bayesian masih memberi perbaikan lokal. Dalam output saat ini residual learner terbaik yang tersimpan adalah **`r best_hybrid_label`**.
+- **Forecast 2025-2027** dibaca sebagai forecast jangka pendek. Dengan hanya tiga tahun data historis, forecast lebih tepat dipakai untuk **prioritisasi wilayah** dibanding sebagai angka target absolut yang kaku.
+
+# Peta Prediksi Papua
+
+## Prediksi Bayesian-SPDE, 2022-2024
+
+```{r fig-bayes-papua, fig.cap="Figure 1. Prediksi prevalensi stunting tingkat distrik di Tanah Papua dari model Bayesian-SPDE, 2022-2024.", fig.height=10.0, fig.width=7.6}
+bayes_map_plot
+```
+
+Pada baseline Bayesian, konsentrasi risiko tinggi tetap terlihat pada koridor pegunungan tengah dan beberapa distrik selatan. Pola ini lebih stabil karena komponen struktur spasial dan temporalnya diserap langsung oleh model SPDE-AR1.
+
+## Prediksi Hybrid, 2022-2024
+
+```{r fig-hybrid-papua, fig.cap=paste0("Figure 2. Prediksi prevalensi stunting tingkat distrik di Tanah Papua dari ", best_hybrid_label, ", 2022-2024."), fig.height=10.0, fig.width=7.6}
+hybrid_map_plot
+```
+
+Peta hybrid terutama berguna untuk melihat lokasi di mana residual nonlinier masih besar setelah baseline Bayesian diestimasi. Bila peta hybrid jauh lebih tinggi daripada peta Bayesian pada distrik tertentu, itu perlu dibaca sebagai sinyal **stress test**, bukan otomatis sebagai angka operasional final.
+
+## Klaster Spatiotemporal Berbasis Exceedance Probability
+
+```{r fig-cluster-papua, fig.cap="Figure 3. Klaster spatiotemporal berbasis posterior exceedance probability di Tanah Papua, 2022-2024.", fig.height=10.0, fig.width=7.6}
+cluster_map_plot
+```
+
+Secara praktis, Figure 3 membantu memisahkan tiga kelompok wilayah.
+
+- **Persistent hotspot**: distrik yang konsisten menunjukkan risk posterior tinggi dan didukung lingkungan sekitar.
+- **Isolated high-risk**: distrik dengan sinyal tinggi yang kuat tetapi dukungan spasial lebih terbatas.
+- **Low-risk / coldspot**: distrik yang relatif stabil di bawah baseline risiko.
+
+Pada 2024, Papua Tengah mendominasi hotspot persisten, sementara Papua Selatan dan Papua Pegunungan tetap memerlukan perhatian karena kombinasi hotspot dan forecast yang masih tinggi.
+
+# Faktor Prediktor yang Paling Mempengaruhi Papua
+
+Penilaian faktor dominan di Papua dibuat dari **kontribusi struktural rata-rata** pada linear predictor, yaitu membaca besar kecilnya komponen \(\beta_j z_{ijt}\) untuk setiap observasi distrik-tahun di Papua. Jadi tabel berikut tidak hanya melihat besar koefisien nasional, tetapi juga melihat apakah Papua berada pada nilai kovariat yang membuat tekanan risikonya besar.
+
+```{r tbl-driver-papua}
+kable(
+  predictor_rank_display_tbl,
+  digits = 3,
+  caption = "Table 1. Peringkat prediktor struktural yang paling mempengaruhi pola spatiotemporal stunting di Tanah Papua."
+)
+```
+
+Tiga pembacaan substantif paling penting dari Table 1 adalah sebagai berikut.
+
+1. **Kemiskinan** adalah driver struktural paling dominan di Papua, dan jalur dominannya justru **spillover spasial**. Artinya, tekanan risiko tidak berhenti pada karakteristik distrik itu sendiri; ia menular melalui lingkungan tetangga yang juga miskin dan berisiko tinggi.
+2. **Pendidikan ibu** berada pada peringkat kedua. Secara koefisien nasional ia bersifat protektif, tetapi di Papua nilainya relatif lebih rendah dari rerata nasional sehingga kontribusi efektifnya berubah menjadi tekanan risiko yang relevan untuk prioritas kebijakan.
+3. Setelah dua faktor tersebut, tekanan berikutnya datang dari paket layanan dan lingkungan dasar: **sanitasi layak**, **cakupan IFA ibu hamil**, **pemantauan pertumbuhan**, **air minum aman**, dan **imunisasi dasar**. Karena beberapa koefisien layanan bersifat sensitif terhadap targeting program, interpretasinya harus dibaca sebagai sinyal kebutuhan layanan, bukan klaim kausal sederhana.
+
+# Tabel Deskriptif Khusus Papua
+
+## Ringkasan Respon Menurut Provinsi dan Tahun
+
+```{r tbl-response-papua}
+kable(
+  response_year_display_tbl,
+  digits = 2,
+  caption = "Table 2. Ringkasan prevalensi stunting teramati dan hasil fit model di Tanah Papua menurut provinsi dan tahun."
+)
+```
+
+## Statistik Deskriptif Respon dan Prediktor
+
+```{r tbl-desc-papua}
+kable(
+  descriptive_display_tbl,
+  digits = 2,
+  caption = "Table 3. Statistik deskriptif variabel respon dan prediktor di Tanah Papua, 2022-2024."
+)
+```
+
+## Kesenjangan Papua terhadap Rerata Nasional
+
+```{r tbl-gap-papua}
+kable(
+  papua_gap_display_tbl,
+  digits = 2,
+  caption = "Table 4. Selisih rerata Tanah Papua terhadap rerata nasional untuk prediktor utama."
+)
+```
+
+Table 4 menegaskan bahwa Papua tertinggal jauh dari rerata nasional pada hampir semua prediktor layanan dasar dan determinan sosial. Gap terbesar muncul pada **kemiskinan**, **IFA ibu hamil**, **imunisasi dasar**, **air minum aman**, **MP-ASI**, **pemantauan pertumbuhan**, dan **sanitasi layak**.
+
+# Forecast Papua, 2025-2027
+
+## Forecast Bayesian sebagai Skenario Baseline
+
+```{r fig-forecast-bayes-papua, fig.cap="Figure 4. Forecast prevalensi stunting tingkat distrik di Tanah Papua dari baseline Bayesian-SPDE, 2025-2027.", fig.height=10.0, fig.width=7.6}
+bayes_fc_map_plot
+```
+
+## Forecast Hybrid sebagai Skenario Sensitivitas
+
+```{r fig-forecast-hybrid-papua, fig.cap=paste0("Figure 5. Forecast prevalensi stunting tingkat distrik di Tanah Papua dari ", best_hybrid_label, ", 2025-2027."), fig.height=10.0, fig.width=7.6}
+hybrid_fc_map_plot
+```
+
+```{r tbl-forecast-summary-papua}
+kable(
+  forecast_summary_display_tbl,
+  digits = 2,
+  caption = "Table 5. Ringkasan forecast prevalensi stunting menurut provinsi di Tanah Papua, 2025-2027."
+)
+```
+
+Forecast Papua perlu dibaca dengan dua lensa.
+
+- **Baseline Bayesian** menunjukkan plateau pada tingkat yang masih tinggi. Ini adalah skenario yang paling stabil untuk perencanaan program.
+- **Hybrid** berguna sebagai uji sensitivitas. Bila hybrid jauh lebih tinggi dari baseline pada distrik tertentu, itu berarti model membaca residual lokal yang kuat. Dalam short panel tiga tahun, situasi seperti ini memerlukan validasi data dan verifikasi lapangan sebelum diterjemahkan menjadi target program.
+
+# District Priority List untuk Papua
+
+```{r tbl-priority-papua}
+kable(
+  head(priority_display_tbl, 15),
+  digits = 3,
+  caption = "Table 6. Daftar prioritas distrik di Tanah Papua berdasarkan hotspot Bayesian 2024 dan forecast 2027."
+)
+```
+
+Daftar prioritas ini memisahkan dua jenis aksi.
+
+- **Prioritas intervensi intensif** untuk distrik yang sudah masuk hotspot dan tetap tinggi pada forecast 2027.
+- **Validasi data dan verifikasi lokal** untuk distrik dengan prevalensi teramati ekstrem atau gap sangat besar antara baseline Bayesian dan hybrid forecast.
+
+Dalam output saat ini, **Kab. Deiyai** perlu dibaca sangat hati-hati karena observasi 2024-nya ekstrem dan menyebabkan hybrid forecast melonjak jauh di atas baseline Bayesian. Secara operasional, distrik semacam ini harus masuk jalur **audit data cepat** sebelum dipakai sebagai dasar alokasi target numerik.
+
+# Policy Brief Khusus Tanah Papua
+
+## Pesan Kebijakan Utama
+
+1. **Papua memerlukan strategi sub-regional, bukan satu paket seragam untuk seluruh wilayah.** Peta Bayesian dan peta klaster menunjukkan bahwa pegunungan tengah, koridor selatan, dan wilayah pesisir/urban menghadapi konfigurasi risiko yang berbeda.
+2. **Kemiskinan lintas distrik adalah pengungkit risiko utama.** Karena spillover kemiskinan menjadi komponen dominan, intervensi yang terlalu sempit per distrik berisiko kurang efektif. Paket kebijakan harus dikoordinasikan pada gugus wilayah tetangga.
+3. **Pendidikan ibu dan kualitas layanan 1000 HPK tetap sentral.** Bahkan ketika layanan lain masuk model, rendahnya pendidikan ibu di Papua masih memberi tekanan risiko yang konsisten.
+4. **Forecast tidak mendukung asumsi penurunan otomatis sampai 2027.** Tanpa intervensi tambahan, baseline Bayesian Papua bertahan di sekitar `r fmt_pct(min(papua_forecast_summary$bayesian_forecast_pct))` sampai `r fmt_pct(max(papua_forecast_summary$bayesian_forecast_pct))` pada 2025-2027.
+
+## Paket Aksi yang Direkomendasikan
+
+### 1. Pegunungan Tengah: Papua Tengah dan Papua Pegunungan
+
+Distrik seperti **Paniai, Intan Jaya, Puncak, Puncak Jaya, Mamberamo Tengah,** dan **Yahukimo** memerlukan paket intensif yang menggabungkan:
+
+- penguatan deteksi dini dan penjangkauan aktif balita berisiko,
+- kontinuitas distribusi IFA dan layanan ANC pada wilayah sulit jangkau,
+- recovery pemantauan pertumbuhan dan rujukan gizi pada kampung terpencil,
+- skema logistik berbasis klaster distrik tetangga, bukan per distrik terisolasi.
+
+### 2. Koridor Selatan: Papua Selatan
+
+Distrik seperti **Asmat, Boven Digoel, Merauke,** dan **Mappi** menunjukkan kombinasi risiko tinggi, akses geografis berat, serta masalah layanan dasar. Paket kebijakan perlu menekankan:
+
+- air minum aman dan sanitasi layak pada kantong kampung dengan layanan dasar terendah,
+- penguatan MP-ASI, ASI eksklusif, dan pemulihan berat badan balita,
+- sinkronisasi bantuan sosial keluarga rentan dengan pemantauan balita dan ibu hamil.
+
+### 3. Pesisir dan Urban Papua / Papua Barat
+
+Distrik seperti **Kab. Jayapura, Kota Jayapura, Supiori, Fak Fak, Tambrauw,** dan sebagian **Papua Barat Daya** membutuhkan pendekatan yang berbeda:
+
+- fokus pada kantong risiko tinggi di balik rerata provinsi yang tampak lebih baik,
+- perbaikan kualitas layanan dan targeting, bukan hanya perluasan cakupan agregat,
+- penggunaan dashboard distrik untuk memisahkan wilayah urban miskin, kampung pesisir, dan pulau kecil.
+
+## Rekomendasi Tata Kelola
+
+1. **Gunakan baseline Bayesian sebagai dasar target perencanaan 2025-2027.** Hybrid tetap dipakai, tetapi sebagai alat untuk menandai distrik yang perlu investigasi lebih lanjut.
+2. **Bangun daftar prioritas Papua berbasis klaster, bukan daftar distrik tunggal.** Spillover kemiskinan yang besar berarti intervensi harus lintas batas administratif tetangga.
+3. **Tambahkan jalur audit data cepat** untuk distrik dengan lonjakan prevalensi ekstrem, terutama ketika gap antara Bayesian dan hybrid terlalu lebar.
+4. **Sinkronkan intervensi gizi, perlindungan sosial, dan WASH** pada distrik dengan hotspot persisten. Ini adalah kombinasi yang paling konsisten dengan struktur risiko yang dibaca model.
+
+# File Output
+
+Render ini juga menulis file turunan ke folder berikut.
+
+- Laporan HTML: `r out_dir`
+- Figure PNG: `r fig_dir`
+- Tabel CSV: `r tbl_dir`

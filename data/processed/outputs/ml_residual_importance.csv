@@ -1,0 +1,34 @@
+method_key,feature,importance_value,model
+xgboost,z_poverty_rate,0.191188731669846,XGBoost
+xgboost,z_mother_education,0.10652535593794074,XGBoost
+xgboost,eta_hat_bayes,0.07972658290016287,XGBoost
+xgboost,z_W_mother_education,0.054171808602757145,XGBoost
+xgboost,z_W_maternal_ifa_90,0.05349468257690429,XGBoost
+xgboost,z_exclusive_breastfeeding,0.051323565406838106,XGBoost
+xgboost,z_safe_drinking_water,0.041176571980272025,XGBoost
+xgboost,z_mpasi_coverage_lag1,0.040773897597419485,XGBoost
+xgboost,z_W_mpasi_coverage,0.03934764538238178,XGBoost
+xgboost,z_W_poverty_rate,0.03735858270693794,XGBoost
+xgboost,z_W_basic_immunization,0.03518522777669337,XGBoost
+xgboost,z_W_growth_monitoring,0.034267247122830365,XGBoost
+xgboost,spatial_field_hat,0.03254793097767251,XGBoost
+xgboost,z_proper_sanitation,0.02937956256575513,XGBoost
+xgboost,z_proper_sanitation_lag1,0.027994799220344917,XGBoost
+random_forest,z_poverty_rate,29.82252564383401,Random Forest (ranger)
+random_forest,z_mother_education,24.6543102122155,Random Forest (ranger)
+random_forest,eta_hat_bayes,18.668322502517547,Random Forest (ranger)
+random_forest,z_W_mother_education,16.824541349851305,Random Forest (ranger)
+random_forest,z_exclusive_breastfeeding,14.490721405524152,Random Forest (ranger)
+random_forest,spatial_field_hat,14.270923641975422,Random Forest (ranger)
+random_forest,z_W_poverty_rate,14.26881907593279,Random Forest (ranger)
+random_forest,z_safe_drinking_water,13.550101317283115,Random Forest (ranger)
+random_forest,z_growth_monitoring,12.428594352859385,Random Forest (ranger)
+random_forest,z_W_growth_monitoring,12.226616124276603,Random Forest (ranger)
+random_forest,z_W_basic_immunization,11.99663064681811,Random Forest (ranger)
+random_forest,z_proper_sanitation,11.811301866969389,Random Forest (ranger)
+random_forest,z_W_mpasi_coverage,11.75904539778192,Random Forest (ranger)
+random_forest,z_basic_immunization,11.565956943196745,Random Forest (ranger)
+random_forest,z_W_maternal_ifa_90,11.497250038011575,Random Forest (ranger)
+elastic_net,z_mpasi_coverage_lag1,0.02713602676961503,Elastic Net (glmnet)
+elastic_net,z_poverty_rate,0.02630655752029919,Elastic Net (glmnet)
+elastic_net,z_safe_drinking_water_lag1,0.005211982492911107,Elastic Net (glmnet)

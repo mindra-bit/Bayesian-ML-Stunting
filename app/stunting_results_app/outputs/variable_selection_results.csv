@@ -1,0 +1,26 @@
+predictor,component,posterior_mean,posterior_lcl,posterior_ucl,status,selection_rule,basis
+W_safe_drinking_water,Spatial spillover,0.04451231305071439,0.039885925402435726,0.049138710339901484,Removed,removed after posterior screen,Removed after posterior variable-selection screen
+basic_immunization_lag1,Lagged covariate,0.035386709407550516,0.03249927890657774,0.038274130450057287,Removed,removed after posterior screen,Removed after posterior variable-selection screen
+growth_monitoring_lag1,Lagged covariate,-0.023853889182047786,-0.026807685842443356,-0.020900100469123967,Removed,removed after posterior screen,Removed after posterior variable-selection screen
+maternal_ifa_90_lag1,Lagged covariate,0.016463703656098814,0.01278660914528399,0.02014079805917968,Removed,removed after posterior screen,Removed after posterior variable-selection screen
+W_proper_sanitation,Spatial spillover,0.003671227566363444,-5.162017786824526e-4,0.007858650417475454,Removed,removed after posterior screen,Removed after posterior variable-selection screen
+W_exclusive_breastfeeding,Spatial spillover,4.964876783817499e-4,-0.0059180840448042685,0.00691108465437588,Removed,removed after posterior screen,Removed after posterior variable-selection screen
+W_poverty_rate,Spatial spillover,0.7860143693151928,0.7594910839472546,0.8125376715207082,Retained,posterior screen,Credible posterior effect with non-negligible size
+mother_education,Current covariate,-0.5696346714190195,-0.5931554692778299,-0.5461138248774868,Retained,posterior screen,Credible posterior effect with non-negligible size
+poverty_rate,Current covariate,0.20477508484723145,0.1646003720530559,0.24494119666678768,Retained,posterior screen,Credible posterior effect with non-negligible size
+proper_sanitation,Current covariate,0.17585800834027196,0.14535498520095488,0.2063609918168178,Retained,posterior screen,Credible posterior effect with non-negligible size
+W_maternal_ifa_90,Spatial spillover,-0.09969341703210845,-0.10582891528385074,-0.09355789946596896,Retained,posterior screen,Credible posterior effect with non-negligible size
+proper_sanitation_lag1,Lagged covariate,-0.08226370496506448,-0.08496853128404656,-0.07955888031351378,Retained,posterior screen,Credible posterior effect with non-negligible size
+W_growth_monitoring,Spatial spillover,-0.07441567368232926,-0.08028834712919886,-0.06854299418508705,Retained,posterior screen,Credible posterior effect with non-negligible size
+W_mother_education,Spatial spillover,0.07233731601342767,0.06049576003277497,0.08417888099795734,Retained,posterior screen,Credible posterior effect with non-negligible size
+safe_drinking_water_lag1,Lagged covariate,0.06976454257260814,0.06703547397808421,0.07249361187299182,Retained,posterior screen,Credible posterior effect with non-negligible size
+exclusive_breastfeeding,Current covariate,-0.06469888568432892,-0.06827526823328496,-0.061122505390913094,Retained,posterior screen,Credible posterior effect with non-negligible size
+growth_monitoring,Current covariate,-0.06032462913528411,-0.06315287406348266,-0.05749638695625577,Retained,posterior screen,Credible posterior effect with non-negligible size
+basic_immunization,Current covariate,0.05727751676064807,0.054505367617912595,0.06004966574478017,Retained,posterior screen,Credible posterior effect with non-negligible size
+mpasi_coverage_lag1,Lagged covariate,0.054745009679140734,0.05205603733777561,0.057433980868743593,Retained,posterior screen,Credible posterior effect with non-negligible size
+W_mpasi_coverage,Spatial spillover,0.05316377188550789,0.048861638054713,0.057465895378214546,Retained,posterior screen,Credible posterior effect with non-negligible size
+exclusive_breastfeeding_lag1,Lagged covariate,-0.05304839708316683,-0.05648214734629408,-0.04961464759310002,Retained,posterior screen,Credible posterior effect with non-negligible size
+W_basic_immunization,Spatial spillover,0.051384593747407156,0.046511722028712156,0.056257459068215575,Retained,posterior screen,Credible posterior effect with non-negligible size
+safe_drinking_water,Current covariate,0.051086340241207985,0.04832192078455826,0.053850759224858595,Retained,posterior screen,Credible posterior effect with non-negligible size
+maternal_ifa_90,Current covariate,-0.025226627614889564,-0.02854503422057719,-0.02190822252370595,Retained,hierarchy retention,Retained by hierarchy because a lag/spillover term of the same covariate was selected
+mpasi_coverage,Current covariate,0.01894435410441079,0.016442572691729156,0.021446135133199342,Retained,hierarchy retention,Retained by hierarchy because a lag/spillover term of the same covariate was selected

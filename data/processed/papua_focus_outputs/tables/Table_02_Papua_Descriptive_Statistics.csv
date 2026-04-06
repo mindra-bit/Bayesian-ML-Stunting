@@ -1,0 +1,11 @@
+"Variable code","Variable name","Unit","Mean","Median","SD","Min","P25","P75","Max","Missing (%)"
+"prevalence_obs_pct","Observed stunting prevalence","%",14.5501916377416,10.7692732922108,14.5981679416154,0.0481515167727783,6.16974129215594,17.389812318428,99.6838777660696,4.76190476190476
+"mother_education","Maternal education","%",33.5343650793651,35.615,18.5840177570312,2.06,19.65,48.6275,71.81,0
+"poverty_rate","Poverty rate","%",26.5806349206349,28.725,8.72399621696679,10.01,18.8575,33.7925,42.03,0
+"maternal_ifa_90","Maternal IFA coverage (90 tablets)","%",42.5551587301587,34.725,32.1090652803006,0.1,10.25,74.7,99.2,0
+"exclusive_breastfeeding","Exclusive breastfeeding","%",34.6367063492063,27.45,30.1588512192537,0.1,5.5,62.675,100,0
+"mpasi_coverage","Complementary feeding (MP-ASI)","%",53.1181216931217,52.55,35.5132165707261,0.2,14.75,93.225,100,0
+"growth_monitoring","Growth monitoring","%",50.4746031746032,58.05,28.8799167215086,0.7,26.4,75.625,100,0
+"basic_immunization","Basic immunization","%",42.1849206349206,44.1,32.3428551222726,0.4,10.45,76.95,100,0
+"safe_drinking_water","Safe drinking water","%",40.9550264550265,39.05,31.5207964168872,0.1,8.625,78.4,100,0
+"proper_sanitation","Proper sanitation","%",41.9474867724868,43.1,32.6287755800824,0.1,6.275,76.5,100,0

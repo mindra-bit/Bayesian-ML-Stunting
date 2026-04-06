@@ -1,0 +1,10 @@
+variable,missing_before_n,missing_before_pct,filled_temporal_n,filled_spatial_n,filled_median_n,missing_after_n,filled_total_n,missing_after_pct
+mpasi_coverage,158,10.246433203631646,80,36,42,0,158,0
+proper_sanitation,110,7.133592736705577,58,22,30,0,110,0
+safe_drinking_water,80,5.188067444876784,47,11,22,0,80,0
+exclusive_breastfeeding,57,3.6964980544747084,37,7,13,0,57,0
+basic_immunization,50,3.24254215304799,29,4,17,0,50,0
+growth_monitoring,44,2.853437094682231,24,5,15,0,44,0
+maternal_ifa_90,35,2.2697795071335927,19,2,14,0,35,0
+mother_education,26,1.6861219195849546,26,0,0,0,26,0
+poverty_rate,0,0,0,0,0,0,0,0
